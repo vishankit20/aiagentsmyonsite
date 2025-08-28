@@ -1,0 +1,12 @@
+# agent_alerts.yml
+groups:
+- name: AgentResourceAlerts
+  rules:
+  - alert: HighMemoryUsage
+    expr: (sum(container_memory_usage_bytes{pod=~"ai-agent-.*"}) by (pod)) / (sum(kube_pod_container_resource_limits{resource="memory", pod=~"ai-agent-.*"}) by (pod)) * 100 > 90
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "High Memory Usage Detected on Agent {{ $labels.pod }}"
+      description: "Agent pod {{ $labels.pod }} has been using over 90% of its allocated memory for the last 5 minutes."

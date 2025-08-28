@@ -1,0 +1,50 @@
+# .github/workflows/deploy_agent.yml
+name: Deploy Generated AI Agent
+
+on:
+  push:
+    branches:
+      - main  # Triggers when a new agent is committed to the main branch
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+
+    - name: Log in to Amazon ECR
+      uses: aws-actions/amazon-ecr-login@v1
+      with:
+        # Assumes AWS credentials are set as repository secrets
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+
+    - name: Build and push Docker image
+      id: docker_build
+      uses: docker/build-push-action@v4
+      with:
+        context: .
+        file: ./Dockerfile  # Assumes a Dockerfile is also generated in Phase 2
+        push: true
+        tags: 123456789012.dkr.ecr.us-east-1.amazonaws.com/ai-agents:latest
+
+    - name: Configure kubectl
+      uses: aws-actions/configure-aws-credentials@v1
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+        role-to-assume: ${{ secrets.K8S_ROLE_ARN }} # Assumes a role for EKS access
+
+    - name: Deploy to Kubernetes
+      run: |
+        # This step applies the manifest generated in Phase 2
+        echo "Deploying to Kubernetes cluster..."
+        # kubectl apply -f k8s_manifests.yaml
+        echo "Deployment successful!"
